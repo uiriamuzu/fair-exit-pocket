@@ -44,7 +44,7 @@ export function AuctionFeature() {
   const { account, connection, signAndSendTransaction } = useMobileWallet()
   const { spacing } = useAppTheme()
   const client = useQueryClient()
-  const me = account?.address as PublicKey | undefined
+  const me = account?.publicKey
   const state = useQuery({
     queryKey: ['auction', me?.toBase58()],
     refetchInterval: 20_000,
@@ -87,7 +87,9 @@ export function AuctionFeature() {
     const {
       context: { slot: minContextSlot },
       value: latest,
-    } = await connection.getLatestBlockhashAndContext()
+      // Finalized: wallets often simulate at finalized commitment before sending, and a
+      // blockhash from a newer confirmed block is "not found" there.
+    } = await connection.getLatestBlockhashAndContext('finalized')
     const message = new TransactionMessage({
       payerKey: me,
       recentBlockhash: latest.blockhash,
@@ -197,6 +199,12 @@ export function AuctionFeature() {
             subtitle={`${s.sol.toFixed(3)} devnet SOL · ${fromAtoms(s.usdc, 6)} test USDC`}
           />
           <Card.Content style={{ gap: spacing.sm }}>
+            {error && <Text style={{ color: '#b3261e' }}>{error.message}</Text>}
+            {lastSig && (
+              <Button compact onPress={() => void Linking.openURL(explorer('tx', lastSig.sig))}>
+                {lastSig.label} confirmed · view transaction
+              </Button>
+            )}
             {s.sol < 0.01 && (
               <Text>
                 You need a little devnet SOL for fees. Use Wallet → Airdrop, or{' '}
@@ -280,12 +288,6 @@ export function AuctionFeature() {
                 Settled: filled {fromAtoms(s.bid.filledQty, s.lot.decimals)} tokens, charged{' '}
                 {fromAtoms(s.bid.charged, 6)} test USDC.
               </Text>
-            )}
-            {error && <Text style={{ color: '#b3261e' }}>{error.message}</Text>}
-            {lastSig && (
-              <Button compact onPress={() => void Linking.openURL(explorer('tx', lastSig.sig))}>
-                {lastSig.label} confirmed · view transaction
-              </Button>
             )}
           </Card.Content>
         </Card>
