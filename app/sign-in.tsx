@@ -1,4 +1,3 @@
-import { router } from 'expo-router'
 import { useAuth } from '@/components/auth/auth-provider'
 import { AppErrorSnackbar, useErrorSnackbar } from '@/components/app-error-snackbar'
 import { AppText } from '@/components/app-text'
@@ -22,9 +21,10 @@ export default function SignIn() {
     }
     setIsSigningIn(true)
     try {
+      // On success the Stack.Protected guard in app/_layout.tsx switches to the tabs.
+      // Navigating here as well raced the guard and the index redirect, which
+      // crashed the Fabric renderer ("Unable to find parentView") on Android.
       await signIn()
-      // We only get here when sign-in succeeded, so it is safe to navigate.
-      router.replace('/')
     } catch (error) {
       showError('Could not sign in', error)
     } finally {
