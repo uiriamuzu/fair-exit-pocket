@@ -59,12 +59,15 @@ npx tsx scripts/check-devnet.ts <funded-keypair>  # sends the app's own claim an
 
 `check-devnet.ts` was run on 7 December 2026. A throwaway bidder claimed test USDC ([tx](https://explorer.solana.com/tx/5ZyLZxuRZ9Vjwiqdn1P8mehrqiQ4tCWN21gH14YqHxrCXhKBJSyi2FbuioTefft7M133fVLAT4yXtNQDVNN1LiXd?cluster=devnet)) and committed a sealed bid ([tx](https://explorer.solana.com/tx/3XGNptPWSLkxNWPb1zXUpHPWT1phr663aKBFCJR6SkcA51sbNkqiizpo7ZhLoW9HKR34fZzVNPe9GKu5gDrro8tY?cluster=devnet)) whose stored commitment matched the app's hash byte for byte. The reveal instruction decoded and was rejected only by the program's phase rule (6002), because commitments were still open.
 
+The release APK from CI was also run on an Android 16 emulator (Pixel 9a image) with the Mobile Wallet Adapter test wallet (`npx solana-mobile@latest device install fakewallet`), on 7 December 2026. Sign in with Solana, the exit check of a mainnet wallet, the exit report, and two devnet transactions signed and sent through Mobile Wallet Adapter all worked: the test USDC claim and a sealed-bid commit, which raised the live lot's bidder count. That run found three bugs, now fixed: a crash after sign-in, a crash on the Auction tab after a restart, and wallet sends failing with "Blockhash not found".
+
 ## Limits
 
 - Exit reports exist for the tokens in the desk snapshot (a watchlist plus today's trending tokens). Other holdings get the Jupiter quote only.
 - Jupiter quotes are USDC amounts. The reference comparison treats 1 USDC as $1.
 - The auction runs on devnet with test tokens, so no real funds move.
 - The bid salt lives in app storage on the phone that committed. Reveal from the same phone.
+- React Native 0.88 has an Android rendering race that can crash the app with "Unable to find parentView" ([react-native#60018](https://github.com/react/react-native/issues/60018)). Until a release carries the upstream fix, [plugins/with-disable-view-preallocation.js](plugins/with-disable-view-preallocation.js) turns on React Native's documented workaround flag at startup.
 
 ## Licence
 
