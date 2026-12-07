@@ -24,7 +24,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: npm ci
+      # The lock file is written by npm 11; npm install honours it without npm ci's strict sync check.
+      - run: npm install --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: npx expo prebuild -p android --no-install
       - name: Build release APK (arm64 for Seeker, x86_64 for emulators)
