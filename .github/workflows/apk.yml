@@ -1,0 +1,48 @@
+# Builds the release APK on every push to main and publishes it as a GitHub release.
+# The app holds no secrets, so the build needs none.
+name: APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild -p android --no-install
+      - name: Build release APK (arm64 for Seeker, x86_64 for emulators)
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/fair-exit-pocket-${GITHUB_SHA::7}.apk"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fair-exit-pocket-apk
+          path: dist/*.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${GITHUB_SHA::7}"
+          gh release create "$tag" dist/*.apk --target "$GITHUB_SHA" --title "Fair-Exit Pocket ${GITHUB_SHA::7}" \
+            --notes "Release APK built by GitHub Actions from ${GITHUB_SHA}. Install on a Seeker or any Android 7+ device (allow installs from this source). Devnet auction, mainnet read-only exit check."
